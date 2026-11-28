@@ -1,31 +1,62 @@
 # Flujo Dev TDD — Multi-repositorio
 
-Skill para coordinar análisis, planificación aprobada, implementación TDD, memoria y handoff entre agentes/modelos (Claude Code, OpenCode, Codex/ChatGPT).
+Skill para coordinar análisis, plan aprobado, implementación TDD, memoria y handoff entre agentes y modelos (Claude Code, OpenCode, Codex/ChatGPT).
 
 ## Características
 
-- Workspaces con varios repositorios Git, `plan.md` coordinador y memoria/handoff por repo.
-- TDD estricto (RED → GREEN → REFACTOR) con aprobación explícita del plan.
-- **Economía de código (estilo [Ponytail](https://github.com/DietrichGebert/ponytail)):** mínimo código necesario, reutilizar antes de escribir, sin abstracciones especulativas, sin recortar validación, seguridad ni accesibilidad.
-- **Desarrollo web moderno ([Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance)):** objetivo Baseline, plataforma nativa primero, mejora progresiva y fallbacks ligeros.
-- **SQL mínimo:** evitar tablas y migraciones; si son inevitables, justificación obligatoria en el plan.
-- **Tareas no realizables:** explicar el motivo y ofrecer alternativas.
-- **Pragmatismo y estoicismo** explícitos en cada plan.
+- **Dos modos:** *ligero* para cambios pequeños (plan en el chat, sin archivos de memoria) y *completo* para el resto.
+- TDD estricto (RED → GREEN → REFACTOR), con verificación alternativa para lo que no se puede probar automáticamente.
+- Workspaces con varios repos Git, `plan.md` coordinador, y memoria y handoff por repo con límites de tamaño.
+- **Economía de código** (adaptada de [Ponytail](https://github.com/DietrichGebert/ponytail)) y **web moderna** ([Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance)).
+- SQL mínimo: sin tablas ni migraciones, salvo justificación aprobada.
+- **Bajo consumo de tokens:** el núcleo (`SKILL.md`) es corto; las guías de `references/` se leen solo cuando la tarea las necesita.
 
-## Rutas incluidas
+## Estructura
 
-- `.claude/skills/flujo-dev-tdd/SKILL.md`
-- `.agents/skills/flujo-dev-tdd/SKILL.md`
-- `.opencode/skills/flujo-dev-tdd/SKILL.md`
+```text
+.claude/skills/flujo-dev-tdd/       ← fuente; edita solo aquí
+├── SKILL.md                        núcleo: reglas, modos y fases
+├── references/                     se cargan bajo demanda
+│   ├── plantilla-plan.md
+│   ├── plantilla-handoff.md
+│   ├── memoria.md
+│   ├── multi-repo.md
+│   ├── economia-codigo.md
+│   ├── web-moderno.md
+│   └── sql.md
+└── examples/                       plan y handoff de ejemplo
+.agents/…  .opencode/…              copias generadas con scripts/sync.sh
+evals/casos.md                      casos para comparar versiones de la skill
+```
 
-Las tres copias contienen el mismo contenido.
+## Instalación
 
-## Instalación global
+Global, para los agentes que estén instalados:
 
-| Agente | Ruta |
+```bash
+scripts/install.sh
+```
+
+Con enlaces simbólicos, para que `git pull` actualice la skill sin reinstalar:
+
+```bash
+scripts/install.sh --link
+```
+
+| Agente | Ruta global |
 |---|---|
-| Claude Code | `~/.claude/skills/flujo-dev-tdd/SKILL.md` |
-| OpenCode | `~/.config/opencode/skills/flujo-dev-tdd/SKILL.md` |
-| Codex (ChatGPT) | `~/.agents/skills/flujo-dev-tdd/SKILL.md` (o `~/.codex/skills/` en versiones antiguas) |
+| Claude Code | `~/.claude/skills/flujo-dev-tdd/` |
+| OpenCode | `~/.config/opencode/skills/flujo-dev-tdd/` |
+| Codex (ChatGPT) | `~/.agents/skills/flujo-dev-tdd/` (en versiones antiguas, `~/.codex/skills/`) |
 
-Para un solo proyecto, copia las carpetas `.claude/`, `.opencode/` o `.agents/` en la raíz del workspace.
+Para un solo proyecto, copia la carpeta `.claude/`, `.opencode/` o `.agents/` en la raíz del workspace.
+
+## Desarrollo
+
+1. Edita solo `.claude/skills/flujo-dev-tdd/`.
+2. Ejecuta `scripts/sync.sh` para actualizar las otras copias. El CI (`scripts/sync.sh --check`) falla si quedan distintas.
+3. Repasa `evals/casos.md` y anota el cambio en `CHANGELOG.md` y en `metadata.version` de `SKILL.md`.
+
+## Licencia
+
+Ver [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) para el material de terceros.
