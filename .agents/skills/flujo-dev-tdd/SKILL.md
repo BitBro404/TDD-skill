@@ -41,7 +41,7 @@ Cuando el runtime de Codex ofrezca delegación, úsala con tareas pequeñas y se
 
 No supongas que cada subagente puede usar un modelo distinto. Las opciones dependen del runtime y su configuración; verifica las capacidades disponibles antes de asignar modelos. Si solo se puede usar el mismo modelo, la delegación puede seguir reduciendo contexto mediante encargos delimitados, pero no necesariamente costo. Evítala en cambios pequeños, dependientes o sobre los mismos archivos.
 
-En la Agents API, la delegación se habilita al crear la sesión con `agent.multi_agent.enabled`;  Consulta la [documentación oficial de multi-agent para Agents API](https://developers.openai.com/api/docs/guides/agents-api/multi-agent); esta opción habilita delegación a nivel de sesión, no asignación de un modelo por rol. Esto es una capacidad de la API, no un requisito para usar esta skill en Codex.
+En la Agents API, la delegación se habilita al crear la sesión con `agent.multi_agent.enabled`. Consulta la [documentación oficial de multi-agent para Agents API](https://developers.openai.com/api/docs/guides/agents-api/multi-agent); el ajuste habilita delegación a nivel de sesión, pero la documentación no define una asignación de modelos por rol. No necesitas configurar Agents API para usar esta skill en Codex.
 
 ## Economía de código (estilo Ponytail)
 
