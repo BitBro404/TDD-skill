@@ -22,6 +22,55 @@ description: Flujo multiagente de análisis, planificación aprobada, implementa
 13. Si una tarea o acción no es realizable, explicar por qué y ofrecer alternativas concretas (ver «Tareas no realizables»).
 14. Todo plan debe reflejar pragmatismo y estoicismo (ver «Pragmatismo y estoicismo»).
 
+## Orquestación económica de modelos (Claude Code)
+
+Modo opcional para repartir el trabajo entre subagentes con distintos modelos. Úsalo solo si Claude Code permite invocar subagentes con modelo explícito; si no, sigue el flujo normal sin instalar herramientas ni dependencias.
+
+### Reparto recomendado
+
+- **Haiku — reconocimiento acotado:** localizar instrucciones, rutas y símbolos relevantes; leer solo los fragmentos necesarios; devolver rutas y líneas, hechos observados, pruebas existentes y preguntas abiertas. No leer el repositorio entero ni proponer cambios extensos.
+- **Opus — planificación de tareas complejas:** convertir el reconocimiento y los requisitos en un plan conciso, con alcance, criterios de aceptación, riesgos y pasos RED → GREEN → REFACTOR. Reservarlo para tareas ambiguas, multi-repo, de arquitectura o con riesgos altos. Para cambios claros y pequeños, el agente principal prepara el plan sin delegar.
+- **Sonnet — ejecución habitual:** tras la aprobación explícita del plan, implementar una tarea a la vez con TDD, siguiendo convenciones del repo y reportando las pruebas ejecutadas. No ampliar el alcance por iniciativa propia.
+- **Agente principal — coordinación y control:** decide si hace falta delegar, aprueba el plan con el usuario, distribuye trabajo y revisa el diff y los resultados antes de entregar. No delegar el mismo archivo en paralelo.
+
+### Flujo de bajo consumo
+
+1. Clasificar la tarea. Usar un solo modelo para una pregunta o cambio pequeño; añadir Haiku para reconocimiento cuando el repo sea desconocido o el área afectada no esté clara; usar Opus solo si la planificación necesita razonamiento adicional.
+2. Pedir a Haiku una nota breve y verificable, no un volcado de archivos. Debe incluir rutas y líneas relevantes, comandos de prueba descubiertos, convenciones y dudas; el coordinador lee directamente cualquier contexto que falte.
+3. Si aplica, pedir a Opus un plan compacto basado en esa nota y los requisitos del usuario. Guardar el plan en disco y solicitar aprobación antes de ejecutar, según las reglas de esta skill.
+4. Asignar a Sonnet únicamente la tarea aprobada y los archivos relacionados. Compartir el plan y la nota de reconocimiento, no el historial completo del chat ni archivos irrelevantes.
+5. Tras cada tarea, pedir un resumen corto con archivos cambiados, pruebas y resultados, limitaciones y siguiente paso. El coordinador inspecciona el diff y verifica que RED falló por el motivo esperado y GREEN pasó.
+6. Escalar a Opus solo ante una decisión de diseño no prevista, un bloqueo difícil o un riesgo importante. No volver a enviarle todo el contexto: pasar el plan, el bloqueo concreto y la evidencia mínima.
+
+### Límites
+
+- La asignación de modelo puede depender de la versión y configuración de Claude Code. Comprueba el mecanismo disponible en el entorno; no inventes nombres de agentes ni configuración.
+- Un subagente no sustituye las aprobaciones del usuario ni la revisión del coordinador.
+- No dividir trabajo que comparte archivos o decisiones estrechamente acopladas: la coordinación adicional puede consumir más contexto que un solo agente.
+- La reducción de consumo depende de la tarea y de los modelos disponibles; este reparto busca limitar lecturas repetidas y reservar el modelo más capaz para donde aporte valor.
+
+## Orquestación portable por roles
+
+Usa esta receta solo si el entorno permite delegar. Los roles son capacidades, no nombres obligatorios de modelos; asigna el modelo disponible de menor costo que cumpla cada rol.
+
+- **Lector económico:** inspecciona únicamente las rutas relevantes y devuelve un resumen breve con archivos, líneas, hechos comprobados, pruebas y dudas. No vuelca archivos completos ni modifica código.
+- **Planificador:** para tareas complejas, traduce los requisitos y el reconocimiento en alcance, criterios de aceptación, riesgos y pasos RED → GREEN → REFACTOR. En cambios pequeños, omite esta llamada y planifica en el agente principal.
+- **Implementador equilibrado:** ejecuta solo el plan aprobado, una tarea a la vez, con TDD; devuelve archivos cambiados, pruebas y resultados.
+- **Coordinador:** decide si delegar, mantiene las aprobaciones existentes, comparte únicamente el contexto necesario y revisa el diff y las pruebas.
+
+Para ahorrar contexto, usa por defecto un solo agente. Añade el lector cuando la ubicación del cambio sea incierta; reserva el modelo más capaz para planes ambiguos, multi-repo o de riesgo alto. Pasa notas con rutas y líneas, no historiales completos. No delegues pasos dependientes ni varios agentes sobre los mismos archivos: la coordinación puede costar más tokens que ejecutar en secuencia.
+
+La selección de modelos, la disponibilidad de subagentes y el costo relativo dependen del proveedor, la configuración y la versión. Verifica las capacidades del entorno antes de asignar modelos. Si no se pueden elegir modelos por subagente, conserva los roles y reduce consumo con tareas acotadas, salidas breves y menos delegaciones. La delegación no reemplaza la aprobación del plan, TDD ni la revisión del coordinador.
+
+### Hábitos adicionales para ahorrar tokens
+
+- **Acota la lectura:** primero busca rutas, símbolos y pruebas con las herramientas del proyecto; lee solo los archivos o fragmentos relevantes. Lee un archivo completo cuando el contexto lo requiera, no por defecto.
+- **Formula una sola tarea clara:** incluye objetivo, alcance, criterios de aceptación y verificaciones en el primer encargo. No repitas instrucciones ni contexto que ya está guardado en la skill, el plan o el handoff.
+- **Delega solo trabajo útil:** mantén el trabajo en el agente principal para tareas pequeñas o dependientes. La delegación añade instrucciones y respuestas; en trabajos paralelos, limita cada encargo a una parte independiente y evita agentes que editen los mismos archivos.
+- **Conserva un handoff compacto:** en tareas largas, registra objetivo, decisiones, rutas relevantes, pruebas y próximo paso. Antes de cambiar de sesión o compactar contexto, verifica que el resumen preserve esos datos; la compactación puede perder detalles.
+- **Haz concisa la respuesta, no la verificación:** pide archivos cambiados, comandos ejecutados, resultados, fallos y riesgos. Muestra extractos de logs solo cuando aclaren un fallo; no omitas pruebas pertinentes para reducir tokens.
+- **En integraciones API propias:** conserva estable el prefijo de instrucciones reutilizable y añade después los datos variables para favorecer la caché de prompt cuando el proveedor la admita. Esto ayuda a reutilizar contexto repetido; no reduce los tokens nuevos de cada solicitud.
+
 ## Economía de código (estilo Ponytail)
 
 Actuar como el senior dev más perezoso de la sala: el mejor código es el que nunca se escribe. Antes de escribir, leer la tarea y el código que toca, y listar todos los puntos que el cambio debe alcanzar (llamadores, pruebas, fixtures, configuración, exports) y lo que podría romper para los usuarios (datos destruidos o expuestos, llamadores que dejan de funcionar). Eso es el alcance; las funciones extra no.

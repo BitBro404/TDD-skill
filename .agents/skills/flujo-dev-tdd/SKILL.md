@@ -22,6 +22,36 @@ description: Flujo multiagente de análisis, planificación aprobada, implementa
 13. Si una tarea o acción no es realizable, explicar por qué y ofrecer alternativas concretas (ver «Tareas no realizables»).
 14. Todo plan debe reflejar pragmatismo y estoicismo (ver «Pragmatismo y estoicismo»).
 
+## Orquestación portable por roles
+
+Usa esta receta solo si el entorno permite delegar. Los roles son capacidades, no nombres obligatorios de modelos; asigna el modelo disponible de menor costo que cumpla cada rol.
+
+- **Lector económico:** inspecciona únicamente las rutas relevantes y devuelve un resumen breve con archivos, líneas, hechos comprobados, pruebas y dudas. No vuelca archivos completos ni modifica código.
+- **Planificador:** para tareas complejas, traduce los requisitos y el reconocimiento en alcance, criterios de aceptación, riesgos y pasos RED → GREEN → REFACTOR. En cambios pequeños, omite esta llamada y planifica en el agente principal.
+- **Implementador equilibrado:** ejecuta solo el plan aprobado, una tarea a la vez, con TDD; devuelve archivos cambiados, pruebas y resultados.
+- **Coordinador:** decide si delegar, mantiene las aprobaciones existentes, comparte únicamente el contexto necesario y revisa el diff y las pruebas.
+
+Para ahorrar contexto, usa por defecto un solo agente. Añade el lector cuando la ubicación del cambio sea incierta; reserva el modelo más capaz para planes ambiguos, multi-repo o de riesgo alto. Pasa notas con rutas y líneas, no historiales completos. No delegues pasos dependientes ni varios agentes sobre los mismos archivos: la coordinación puede costar más tokens que ejecutar en secuencia.
+
+La selección de modelos, la disponibilidad de subagentes y el costo relativo dependen del proveedor, la configuración y la versión. Verifica las capacidades del entorno antes de asignar modelos. Si no se pueden elegir modelos por subagente, conserva los roles y reduce consumo con tareas acotadas, salidas breves y menos delegaciones. La delegación no reemplaza la aprobación del plan, TDD ni la revisión del coordinador.
+
+### Hábitos adicionales para ahorrar tokens
+
+- **Acota la lectura:** primero busca rutas, símbolos y pruebas con las herramientas del proyecto; lee solo los archivos o fragmentos relevantes. Lee un archivo completo cuando el contexto lo requiera, no por defecto.
+- **Formula una sola tarea clara:** incluye objetivo, alcance, criterios de aceptación y verificaciones en el primer encargo. No repitas instrucciones ni contexto que ya está guardado en la skill, el plan o el handoff.
+- **Delega solo trabajo útil:** mantén el trabajo en el agente principal para tareas pequeñas o dependientes. La delegación añade instrucciones y respuestas; en trabajos paralelos, limita cada encargo a una parte independiente y evita agentes que editen los mismos archivos.
+- **Conserva un handoff compacto:** en tareas largas, registra objetivo, decisiones, rutas relevantes, pruebas y próximo paso. Antes de cambiar de sesión o compactar contexto, verifica que el resumen preserve esos datos; la compactación puede perder detalles.
+- **Haz concisa la respuesta, no la verificación:** pide archivos cambiados, comandos ejecutados, resultados, fallos y riesgos. Muestra extractos de logs solo cuando aclaren un fallo; no omitas pruebas pertinentes para reducir tokens.
+- **En integraciones API propias:** conserva estable el prefijo de instrucciones reutilizable y añade después los datos variables para favorecer la caché de prompt cuando el proveedor la admita. Esto ayuda a reutilizar contexto repetido; no reduce los tokens nuevos de cada solicitud.
+
+## Orquestación económica de modelos (Codex)
+
+Cuando el runtime de Codex ofrezca delegación, úsala con tareas pequeñas y separadas: un subagente de lectura que solo devuelva rutas, líneas, pruebas y dudas; y, si el plan es complejo, un planificador. El agente principal conserva la conversación con el usuario, solicita aprobación, ejecuta o coordina la implementación y revisa el diff.
+
+No supongas que cada subagente puede usar un modelo distinto. Las opciones dependen del runtime y su configuración; verifica las capacidades disponibles antes de asignar modelos. Si solo se puede usar el mismo modelo, la delegación puede seguir reduciendo contexto mediante encargos delimitados, pero no necesariamente costo. Evítala en cambios pequeños, dependientes o sobre los mismos archivos.
+
+En la Agents API, la delegación se habilita al crear la sesión con `agent.multi_agent.enabled`. Consulta la [documentación oficial de multi-agent para Agents API](https://developers.openai.com/api/docs/guides/agents-api/multi-agent); el ajuste habilita delegación a nivel de sesión, pero la documentación no define una asignación de modelos por rol. No necesitas configurar Agents API para usar esta skill en Codex.
+
 ## Economía de código (estilo Ponytail)
 
 Actuar como el senior dev más perezoso de la sala: el mejor código es el que nunca se escribe. Antes de escribir, leer la tarea y el código que toca, y listar todos los puntos que el cambio debe alcanzar (llamadores, pruebas, fixtures, configuración, exports) y lo que podría romper para los usuarios (datos destruidos o expuestos, llamadores que dejan de funcionar). Eso es el alcance; las funciones extra no.
