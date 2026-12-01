@@ -39,11 +39,10 @@ La selección de modelos, la disponibilidad de subagentes y el costo relativo de
 
 - **Acota la lectura:** primero busca rutas, símbolos y pruebas con las herramientas del proyecto; lee solo los archivos o fragmentos relevantes. Lee un archivo completo cuando el contexto lo requiera, no por defecto.
 - **Formula una sola tarea clara:** incluye objetivo, alcance, criterios de aceptación y verificaciones en el primer encargo. No repitas instrucciones ni contexto que ya está guardado en la skill, el plan o el handoff.
-- **Delega solo trabajo útil:** usa un agente para tareas pequeñas o dependientes. La delegación añade instrucciones y respuestas; en trabajos paralelos, limita cada encargo a una parte independiente y evita agentes que editen los mismos archivos.
+- **Delega solo trabajo útil:** mantén el trabajo en el agente principal para tareas pequeñas o dependientes. La delegación añade instrucciones y respuestas; en trabajos paralelos, limita cada encargo a una parte independiente y evita agentes que editen los mismos archivos.
 - **Conserva un handoff compacto:** en tareas largas, registra objetivo, decisiones, rutas relevantes, pruebas y próximo paso. Antes de cambiar de sesión o compactar contexto, verifica que el resumen preserve esos datos; la compactación puede perder detalles.
 - **Haz concisa la respuesta, no la verificación:** pide archivos cambiados, comandos ejecutados, resultados, fallos y riesgos. Muestra extractos de logs solo cuando aclaren un fallo; no omitas pruebas pertinentes para reducir tokens.
 - **En integraciones API propias:** conserva estable el prefijo de instrucciones reutilizable y añade después los datos variables para favorecer la caché de prompt cuando el proveedor la admita. Esto ayuda a reutilizar contexto repetido; no reduce los tokens nuevos de cada solicitud.
-
 
 ## Orquestación económica de modelos (OpenCode)
 
