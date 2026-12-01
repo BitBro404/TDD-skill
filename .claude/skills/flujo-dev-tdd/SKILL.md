@@ -49,6 +49,19 @@ Modo opcional para repartir el trabajo entre subagentes con distintos modelos. �
 - No dividir trabajo que comparte archivos o decisiones estrechamente acopladas: la coordinación adicional puede consumir más contexto que un solo agente.
 - La reducción de consumo depende de la tarea y de los modelos disponibles; este reparto busca limitar lecturas repetidas y reservar el modelo más capaz para donde aporte valor.
 
+## Orquestación portable por roles
+
+Usa esta receta solo si el entorno permite delegar. Los roles son capacidades, no nombres obligatorios de modelos; asigna el modelo disponible de menor costo que cumpla cada rol.
+
+- **Lector económico:** inspecciona únicamente las rutas relevantes y devuelve un resumen breve con archivos, líneas, hechos comprobados, pruebas y dudas. No vuelca archivos completos ni modifica código.
+- **Planificador:** para tareas complejas, traduce los requisitos y el reconocimiento en alcance, criterios de aceptación, riesgos y pasos RED → GREEN → REFACTOR. En cambios pequeños, omite esta llamada y planifica en el agente principal.
+- **Implementador equilibrado:** ejecuta solo el plan aprobado, una tarea a la vez, con TDD; devuelve archivos cambiados, pruebas y resultados.
+- **Coordinador:** decide si delegar, mantiene las aprobaciones existentes, comparte únicamente el contexto necesario y revisa el diff y las pruebas.
+
+Para ahorrar contexto, usa por defecto un solo agente. Añade el lector cuando la ubicación del cambio sea incierta; reserva el modelo más capaz para planes ambiguos, multi-repo o de riesgo alto. Pasa notas con rutas y líneas, no historiales completos. No delegues pasos dependientes ni varios agentes sobre los mismos archivos: la coordinación puede costar más tokens que ejecutar en secuencia.
+
+La selección de modelos, la disponibilidad de subagentes y el costo relativo dependen del proveedor, la configuración y la versión. Verifica las capacidades del entorno antes de asignar modelos. Si no se pueden elegir modelos por subagente, conserva los roles y reduce consumo con tareas acotadas, salidas breves y menos delegaciones. La delegación no reemplaza la aprobación del plan, TDD ni la revisión del coordinador.
+
 ## Economía de código (estilo Ponytail)
 
 Actuar como el senior dev más perezoso de la sala: el mejor código es el que nunca se escribe. Antes de escribir, leer la tarea y el código que toca, y listar todos los puntos que el cambio debe alcanzar (llamadores, pruebas, fixtures, configuración, exports) y lo que podría romper para los usuarios (datos destruidos o expuestos, llamadores que dejan de funcionar). Eso es el alcance; las funciones extra no.
