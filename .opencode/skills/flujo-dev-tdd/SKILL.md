@@ -37,7 +37,7 @@ La selección de modelos, la disponibilidad de subagentes y el costo relativo de
 
 ## Orquestación económica de modelos (OpenCode)
 
-OpenCode permite definir agentes en archivos Markdown con `mode: subagent` y una preferencia `model: proveedor/modelo`. Usa nombres de modelos que aparezcan disponibles en el proyecto; un subagente sin modelo configurado hereda el modelo de la sesión. No añadas configuración si el flujo con un agente basta.
+OpenCode permite definir agentes en archivos Markdown con `mode: subagent` y una preferencia `model: proveedor/modelo`. [Documentación oficial de agentes de OpenCode](https://opencode.ai/docs/agents). Usa nombres de modelos que aparezcan disponibles en el proyecto; un subagente sin modelo configurado hereda el modelo de la sesión. No añadas configuración si el flujo con un agente basta.
 
 Para habilitar los roles del apartado «Orquestación portable por roles», crea solo los agentes que hagan falta bajo `.opencode/agents/` (o en la ubicación global de OpenCode):
 
