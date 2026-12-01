@@ -22,6 +22,33 @@ description: Flujo multiagente de análisis, planificación aprobada, implementa
 13. Si una tarea o acción no es realizable, explicar por qué y ofrecer alternativas concretas (ver «Tareas no realizables»).
 14. Todo plan debe reflejar pragmatismo y estoicismo (ver «Pragmatismo y estoicismo»).
 
+## Orquestación económica de modelos (Claude Code)
+
+Modo opcional para repartir el trabajo entre subagentes con distintos modelos. Úsalo solo si Claude Code permite invocar subagentes con modelo explícito; si no, sigue el flujo normal sin instalar herramientas ni dependencias.
+
+### Reparto recomendado
+
+- **Haiku — reconocimiento acotado:** localizar instrucciones, rutas y símbolos relevantes; leer solo los fragmentos necesarios; devolver rutas y líneas, hechos observados, pruebas existentes y preguntas abiertas. No leer el repositorio entero ni proponer cambios extensos.
+- **Opus — planificación de tareas complejas:** convertir el reconocimiento y los requisitos en un plan conciso, con alcance, criterios de aceptación, riesgos y pasos RED → GREEN → REFACTOR. Reservarlo para tareas ambiguas, multi-repo, de arquitectura o con riesgos altos. Para cambios claros y pequeños, el agente principal prepara el plan sin delegar.
+- **Sonnet — ejecución habitual:** tras la aprobación explícita del plan, implementar una tarea a la vez con TDD, siguiendo convenciones del repo y reportando las pruebas ejecutadas. No ampliar el alcance por iniciativa propia.
+- **Agente principal — coordinación y control:** decide si hace falta delegar, aprueba el plan con el usuario, distribuye trabajo y revisa el diff y los resultados antes de entregar. No delegar el mismo archivo en paralelo.
+
+### Flujo de bajo consumo
+
+1. Clasificar la tarea. Usar un solo modelo para una pregunta o cambio pequeño; añadir Haiku para reconocimiento cuando el repo sea desconocido o el área afectada no esté clara; usar Opus solo si la planificación necesita razonamiento adicional.
+2. Pedir a Haiku una nota breve y verificable, no un volcado de archivos. Debe incluir rutas y líneas relevantes, comandos de prueba descubiertos, convenciones y dudas; el coordinador lee directamente cualquier contexto que falte.
+3. Si aplica, pedir a Opus un plan compacto basado en esa nota y los requisitos del usuario. Guardar el plan en disco y solicitar aprobación antes de ejecutar, según las reglas de esta skill.
+4. Asignar a Sonnet únicamente la tarea aprobada y los archivos relacionados. Compartir el plan y la nota de reconocimiento, no el historial completo del chat ni archivos irrelevantes.
+5. Tras cada tarea, pedir un resumen corto con archivos cambiados, pruebas y resultados, limitaciones y siguiente paso. El coordinador inspecciona el diff y verifica que RED falló por el motivo esperado y GREEN pasó.
+6. Escalar a Opus solo ante una decisión de diseño no prevista, un bloqueo difícil o un riesgo importante. No volver a enviarle todo el contexto: pasar el plan, el bloqueo concreto y la evidencia mínima.
+
+### Límites
+
+- La asignación de modelo puede depender de la versión y configuración de Claude Code. Comprueba el mecanismo disponible en el entorno; no inventes nombres de agentes ni configuración.
+- Un subagente no sustituye las aprobaciones del usuario ni la revisión del coordinador.
+- No dividir trabajo que comparte archivos o decisiones estrechamente acopladas: la coordinación adicional puede consumir más contexto que un solo agente.
+- La reducción de consumo depende de la tarea y de los modelos disponibles; este reparto busca limitar lecturas repetidas y reservar el modelo más capaz para donde aporte valor.
+
 ## Economía de código (estilo Ponytail)
 
 Actuar como el senior dev más perezoso de la sala: el mejor código es el que nunca se escribe. Antes de escribir, leer la tarea y el código que toca, y listar todos los puntos que el cambio debe alcanzar (llamadores, pruebas, fixtures, configuración, exports) y lo que podría romper para los usuarios (datos destruidos o expuestos, llamadores que dejan de funcionar). Eso es el alcance; las funciones extra no.
