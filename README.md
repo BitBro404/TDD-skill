@@ -18,7 +18,7 @@ Skill para coordinar análisis, planificación aprobada, implementación TDD, me
 - `.agents/skills/flujo-dev-tdd/SKILL.md`
 - `.opencode/skills/flujo-dev-tdd/SKILL.md`
 
-Las tres copias contienen el mismo contenido.
+Las copias comparten el flujo TDD y la orquestación portable por roles; cada una incluye instrucciones de delegación específicas para Claude Code, OpenCode o Codex.
 
 ## Instalación global
 
@@ -29,3 +29,7 @@ Las tres copias contienen el mismo contenido.
 | Codex (ChatGPT) | `~/.agents/skills/flujo-dev-tdd/SKILL.md` (o `~/.codex/skills/` en versiones antiguas) |
 
 Para un solo proyecto, copia las carpetas `.claude/`, `.opencode/` o `.agents/` en la raíz del workspace.
+
+## Orquestación entre modelos
+
+La guía asigna trabajo por capacidad: lector económico para ubicar contexto, planificador de mayor capacidad solo para tareas complejas e implementador equilibrado para TDD. Adapta esos roles a los modelos y mecanismos de delegación disponibles en cada proveedor; no asumas nombres ni selección de modelo por subagente. Consulta las secciones de cada agente en las rutas de instalación anteriores.
