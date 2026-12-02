@@ -1,6 +1,6 @@
 ---
 name: flujo-dev-tdd
-description: Flujo multiagente de análisis, planificación aprobada, implementación TDD y handoff. Detecta workspaces con varios repositorios Git. Escribe el mínimo código necesario (estilo Ponytail), aplica guía web moderna (Baseline, plataforma nativa), evita tablas/migraciones SQL salvo justificación, explica lo no realizable con alternativas y planifica con pragmatismo y estoicismo.
+description: Flujo multiagente de análisis, planificación aprobada, implementación TDD y handoff. Detecta workspaces con varios repositorios Git y genera automáticamente el mapa del proyecto (árbol + símbolos, estilo graphify). Escribe el mínimo código necesario (estilo Ponytail), aplica guía web moderna (Baseline, plataforma nativa), evita tablas/migraciones SQL salvo justificación, explica lo no realizable con alternativas y planifica con pragmatismo y estoicismo.
 ---
 
 # Flujo Dev TDD — Multi-repositorio
@@ -21,6 +21,7 @@ description: Flujo multiagente de análisis, planificación aprobada, implementa
 12. Evitar crear tablas o migraciones SQL; si es inevitable, justificarlo explícitamente (ver «Persistencia y SQL»).
 13. Si una tarea o acción no es realizable, explicar por qué y ofrecer alternativas concretas (ver «Tareas no realizables»).
 14. Todo plan debe reflejar pragmatismo y estoicismo (ver «Pragmatismo y estoicismo»).
+15. Generar y consultar el mapa automático del proyecto antes de explorar archivos, y regenerarlo tras cambios (ver «Mapa del proyecto»).
 
 ## Orquestación económica de modelos (Claude Code)
 
@@ -70,6 +71,26 @@ La selección de modelos, la disponibilidad de subagentes y el costo relativo de
 - **Conserva un handoff compacto:** en tareas largas, registra objetivo, decisiones, rutas relevantes, pruebas y próximo paso. Antes de cambiar de sesión o compactar contexto, verifica que el resumen preserve esos datos; la compactación puede perder detalles.
 - **Haz concisa la respuesta, no la verificación:** pide archivos cambiados, comandos ejecutados, resultados, fallos y riesgos. Muestra extractos de logs solo cuando aclaren un fallo; no omitas pruebas pertinentes para reducir tokens.
 - **En integraciones API propias:** conserva estable el prefijo de instrucciones reutilizable y añade después los datos variables para favorecer la caché de prompt cuando el proveedor la admita. Esto ayuda a reutilizar contexto repetido; no reduce los tokens nuevos de cada solicitud.
+
+## Mapa del proyecto (automático, estilo graphify)
+
+La skill incluye `scripts/project_map.py` (en la misma carpeta que este `SKILL.md`; solo Python 3 estándar, sin instalar nada). Genera un mapa navegable del proyecto para no explorar a ciegas:
+
+- `.ai/PROJECT_MAP.md`: árbol de archivos con los símbolos de cada uno (clases, funciones, tipos, encabezados de docs) y los archivos más importados (núcleo del sistema).
+- `.ai/project_map.json`: caché incremental; en ejecuciones siguientes solo se re-analizan los archivos cambiados (mtime/tamaño).
+- Respeta `.gitignore` de cada repositorio, detecta repositorios Git anidados (workspaces multi-repo) y omite dependencias y artefactos (`node_modules`, `target`, `dist`, `.venv`…).
+
+Uso automático (sin pedir permiso: solo escribe dentro de `.ai/`):
+1. **Al empezar (fase 0/1):** ejecutar `python3 <carpeta-de-la-skill>/scripts/project_map.py <raíz>` en la raíz del workspace (o del repo abierto). Es rápido e incremental: ejecutarlo siempre, no comprobar antes si está desactualizado.
+2. **Leer `.ai/PROJECT_MAP.md` antes de buscar o abrir archivos.** Usarlo para ubicar rutas y símbolos; después leer solo los fragmentos necesarios. El mapa orienta, el código es la fuente de verdad.
+3. **Tras implementar (fase 4) o mover/crear/borrar archivos:** volver a ejecutarlo para que el siguiente agente parta de un mapa actual.
+4. Si `python3` no existe o el script falla, decirlo en una línea y continuar con el flujo normal (búsqueda acotada).
+
+Opcional, solo con autorización explícita del usuario:
+- `--install-hook`: instala hooks Git `post-commit`, `post-checkout` y `post-merge` en el repo para regenerar el mapa automáticamente. No sobrescribe hooks propios existentes.
+- Si el usuario tiene [graphify](https://github.com/safishamsi/graphify) instalado y quiere un grafo semántico completo (llamadas entre funciones, consultas `graphify query`), usarlo en lugar de este script. No instalarlo sin autorización.
+
+`PROJECT_MAP.md` y `project_map.json` son regenerables: sugerir añadirlos al `.gitignore` si el usuario no quiere versionarlos.
 
 ## Economía de código (estilo Ponytail)
 
@@ -134,6 +155,7 @@ Antes de planificar:
 - No asumir que el workspace equivale a un único repositorio.
 - Para cada repo dentro del posible alcance, registrar ruta, rama, `git status --short --branch`, stack, gestor de paquetes, comandos de test/lint/build e instrucciones del proyecto (`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, etc.).
 - No ejecutar operaciones que modifiquen Git durante la inspección.
+- Generar/actualizar el mapa con `scripts/project_map.py` (ver «Mapa del proyecto») y usarlo para el registro anterior.
 - Preguntar si no está claro qué repositorios deben participar.
 
 Clasificar el alcance:
@@ -154,7 +176,9 @@ workspace/
 ├── .opencode/skills/flujo-dev-tdd/SKILL.md
 ├── plan.md
 ├── .ai/
-│   └── WORKSPACE_MEMORY.md
+│   ├── WORKSPACE_MEMORY.md
+│   ├── PROJECT_MAP.md           # generado por scripts/project_map.py
+│   └── project_map.json         # caché del mapa (regenerable)
 ├── frontend/
 │   ├── plan.md                  # solo si necesita tareas técnicas propias
 │   └── .ai/
@@ -181,7 +205,7 @@ Reglas de organización:
 
 ## 1. Recuperar contexto antes de empezar
 
-1. Leer `.ai/WORKSPACE_MEMORY.md`, si existe.
+1. Leer `.ai/PROJECT_MAP.md` (recién regenerado) y `.ai/WORKSPACE_MEMORY.md`, si existe.
 2. Leer el `PROJECT_MEMORY.md`, `HANDOFF.md` e índice de resúmenes de cada repo afectado.
 3. Buscar resúmenes relacionados con la solicitud y leer los relevantes.
 4. Leer instrucciones del proyecto e inspeccionar el código actual.
@@ -263,6 +287,7 @@ Revisar coherencia y preguntas abiertas, presentar al usuario un resumen del pla
    - **REFACTOR:** simplificar/refactorizar sin cambiar el comportamiento y volver a probar.
 4. En cambios frontend/backend, verificar ambos lados del contrato y agregar pruebas de integración/contrato cuando el proyecto lo permita.
 5. Ejecutar pruebas específicas y luego suites, lint y build pertinentes.
+   Regenerar el mapa del proyecto si se crearon, movieron o borraron archivos o símbolos públicos.
 6. Actualizar casillas y estado de `plan.md`.
 7. Si aparece una decisión nueva, contradicción o riesgo no contemplado, detener la parte afectada y consultar al usuario.
 8. No ocultar fallos preexistentes ni debilitar pruebas/cobertura para obtener un resultado verde.
